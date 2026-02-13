@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Egzamin Fizyka - Mega Baza</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; color: #333; display: flex; justify-content: center; padding: 20px; margin: 0; }
+        .app-container { background-color: #fff; width: 100%; max-width: 700px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.1); padding: 30px; position: relative; }
+        
+        h2 { margin-top: 0; color: #1a73e8; border-bottom: 2px solid #f0f2f5; padding-bottom: 10px; text-align: center; }
+        
+        /* Menu Główne */
+        #main-menu { text-align: center; display: block; }
+        .menu-btn { display: block; width: 100%; background-color: #f8f9fa; border: 2px solid #1a73e8; color: #1a73e8; padding: 20px; font-size: 1.2em; font-weight: bold; border-radius: 12px; cursor: pointer; margin-bottom: 20px; transition: all 0.2s; }
+        .menu-btn:hover { background-color: #1a73e8; color: white; }
+        
+        /* Nawigacja wewnatrz */
+        .back-btn { background: none; border: none; color: #666; font-size: 0.9em; cursor: pointer; text-decoration: underline; margin-bottom: 15px; display: inline-block; }
+        
+        /* Quiz */
+        #quiz-section { display: none; }
+        .progress { font-size: 0.9em; color: #666; margin-bottom: 20px; text-align: center; font-weight: bold;}
+        .question { font-size: 1.2em; font-weight: 600; margin-bottom: 20px; line-height: 1.4; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        button.option-btn { background-color: #f8f9fa; border: 2px solid #dadce0; border-radius: 8px; padding: 15px; font-size: 1em; text-align: left; cursor: pointer; transition: all 0.2s ease; }
+        button.option-btn:hover:not(:disabled) { background-color: #e8f0fe; border-color: #1a73e8; }
+        button.option-btn:disabled { cursor: default; }
+        .correct { background-color: #d4edda !important; border-color: #28a745 !important; color: #155724; }
+        .wrong { background-color: #f8d7da !important; border-color: #dc3545 !important; color: #721c24; }
+        .next-btn-container { margin-top: 25px; text-align: right; }
+        .action-btn { background-color: #1a73e8; color: white; border: none; padding: 12px 25px; font-size: 1em; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .action-btn:hover { background-color: #1557b0; }
+        
+        /* Fiszki */
+        #flashcards-section { display: none; }
+        .flashcard { background-color: #fff9c4; border: 1px solid #e0e0e0; border-radius: 12px; padding: 30px; text-align: center; box-shadow: 0 4px 8px rgba(0,0,0,0.05); min-height: 250px; display: flex; flex-direction: column; justify-content: center; align-items: center; margin-bottom: 20px; }
+        .fc-question { font-size: 1.3em; font-weight: bold; color: #333; margin-bottom: 20px; }
+        .fc-answer { font-size: 1.1em; color: #155724; display: none; background-color: #d4edda; padding: 15px; border-radius: 8px; width: 100%; border: 1px solid #c3e6cb; }
+        .fc-controls { display: flex; justify-content: space-between; gap: 10px; }
+        .fc-controls button { flex: 1; }
+        #show-ans-btn { background-color: #28a745; margin-top:10px; }
+        #show-ans-btn:hover { background-color: #218838; }
+        
+        /* Ekran koncowy Quizu */
+        .result-screen { text-align: center; display: none; }
+        .result-screen h3 { font-size: 2em; color: #1a73e8; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div id="main-menu">
+        <h2>Fizyka - Baza do Egzaminu</h2>
+        <p style="color: #666; margin-bottom: 30px;">Wybierz tryb nauki:</p>
+        <button class="menu-btn" onclick="startQuiz()">📝 Rozwiąż Quiz (ZAMKNIĘTE)</button>
+        <button class="menu-btn" onclick="startFlashcards()" style="border-color: #28a745; color: #28a745;">📇 Przeglądaj Fiszki (OTWARTE)</button>
+    </div>
+
+    <div id="quiz-section">
+        <button class="back-btn" onclick="goToMenu()">&laquo; Wróć do menu</button>
+        <div class="progress" id="q-progress">Pytanie 1 z 44</div>
+        <div class="question" id="q-text">Ładowanie...</div>
+        <div class="options" id="q-options"></div>
+        <div class="next-btn-container">
+            <button class="action-btn" id="q-next-btn" onclick="nextQuestion()" style="display: none;">Następne pytanie &raquo;</button>
+        </div>
+    </div>
+
+    <div class="result-screen" id="result-screen">
+        <button class="back-btn" onclick="goToMenu()" style="float: left;">&laquo; Wróć do menu</button>
+        <div style="clear: both;"></div>
+        <h2>Koniec Quizu!</h2>
+        <h3 id="score-text">Twój wynik: 0/44</h3>
+        <p id="feedback-text"></p>
+        <button class="action-btn" onclick="startQuiz()" style="margin-top: 20px;">Rozwiąż ponownie</button>
+    </div>
+
+    <div id="flashcards-section">
+        <button class="back-btn" onclick="goToMenu()">&laquo; Wróć do menu</button>
+        <div class="progress" id="fc-progress">Fiszka 1 z X</div>
+        
+        <div class="flashcard">
+            <div class="fc-question" id="fc-question">Treść pytania...</div>
+            <button class="action-btn" id="show-ans-btn" onclick="showAnswer()">Pokaż odpowiedź 👀</button>
+            <div class="fc-answer" id="fc-answer">Odpowiedź...</div>
+        </div>
+
+        <div class="fc-controls">
+            <button class="action-btn" onclick="prevCard()" style="background-color: #6c757d;">&laquo; Poprzednia</button>
+            <button class="action-btn" onclick="nextCard()">Następna &raquo;</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- BAZA DANYCH ---
+    
+    const quizQuestions = [
+        { q: "Długość i szerokość sali wynoszą odpowiednio 15 m i 10 m. Powierzchnia sali wynosi:", options: ["15 000 cm²", "150 cm²", "1 500 cm²", "1 500 000 cm²"], a: 3 },
+        { q: "Przyspieszenie swobodnie spadającego kamienia:", options: ["zależy od jego masy", "jest stałe i różne od zera", "rośnie", "maleje"], a: 1 },
+        { q: "Siła 100 N nada ciału o masie 50 kg przyspieszenie:", options: ["2 cm/s²", "20 cm/s²", "200 cm/s²", "20 m/s²"], a: 2 },
+        { q: "W swobodnie spadającej windzie masa ciała:", options: ["jest równa zeru", "jest taka sama jak normalnie", "jest większa niż normalnie", "zależy od prędkości windy"], a: 1 },
+        { q: "W ruchu jednostajnym po okręgu:", options: ["wypadkowa siła działa wzdłuż promienia okręgu", "działają dwie siły: jedna styczna do okręgu, druga wzdłuż promienia", "wypadkowa siła działa stycznie do okręgu", "nie działają żadne siły"], a: 0 },
+        { q: "Jeżeli zwiększamy stopniowo siłę, z jaką ciągniemy ciężką paczkę, to do momentu jej ruszenia siła tarcia:", options: ["nie zmienia się", "początkowo jest stała, potem maleje", "maleje", "rośnie"], a: 3 },
+        { q: "Jeżeli pasażerowie autobusu zostali gwałtownie rzuceni do przodu, a potem w prawo, to pojazd:", options: ["przyspieszył i skręcił w prawo", "przyspieszył i skręcił w lewo", "zahamował i skręcił w lewo", "zahamował i skręcił w prawo"], a: 2 },
+        { q: "Działając na jeden z tłoków prasy hydraulicznej z siłą 20 N, powodujemy, że na drugi tłok działa siła 100 razy większa. Jeżeli mniejszy tłok ma powierzchnię 100 cm², to powierzchnia drugiego wynosi:", options: ["0,1 m²", "1 m²", "10 m²", "20 m²"], a: 1 },
+        { q: "Jeżeli samochód zjeżdża ze stałą prędkością z przełęczy, to jego energia:", options: ["kinetyczna maleje, a potencjalna rośnie", "kinetyczna rośnie, a potencjalna maleje", "kinetyczna nie zmienia się, a potencjalna maleje", "kinetyczna nie zmienia się, a potencjalna rośnie"], a: 2 },
+        { q: "W przemianie izotermicznej:", options: ["objętość jest wprost proporcjonalna do ciśnienia", "objętość jest odwrotnie proporcjonalna do ciśnienia", "ciśnienie jest stałe", "objętość jest stała"], a: 1 },
+        { q: "W wodzie zanurzono trzy jednakowej wielkości pęcherzyki z gazem (wodór, hel, CO2). Na który pęcherzyk działa najmniejsza siła wyporu?", options: ["na pęcherzyk wypełniony wodorem", "na pęcherzyk wypełniony helem", "na pęcherzyk wypełniony dwutlenkiem węgla", "na wszystkie działa jednakowa siła wyporu"], a: 3 },
+        { q: "Gaz w zbiorniku ma temperaturę 300 K. Jeżeli zwiększymy dwa razy objętość, powodując jednocześnie dwukrotne zmniejszenie ciśnienia, to gaz będzie miał temperaturę:", options: ["200 K", "300 K", "450 K", "600 K"], a: 1 },
+        { q: "Motocyklista przejechał 20 km w czasie 3 godzin, a następnie 30 km w czasie 2 godzin. Prędkość średnia jego ruchu jest równa:", options: ["10 km/h", "8 km/h", "16 km/h", "4 km/h"], a: 0 },
+        { q: "W jaki sposób zmienia się energia mechaniczna ciała rzuconego pionowo do góry?", options: ["maleje", "początkowo maleje, potem rośnie", "cały czas jest stała", "początkowo rośnie, potem maleje"], a: 2 },
+        { q: "Jeżeli prędkość ciała zmaleje 3 razy, to jego energia kinetyczna:", options: ["wzrośnie 3 razy", "zmaleje 3 razy", "wzrośnie 9 razy", "zmaleje 9 razy"], a: 3 },
+        { q: "Zwrot siły bezwładności w ruchu prostoliniowym jest zawsze:", options: ["zgodny ze zwrotem prędkości", "przeciwny do zwrotu prędkości", "zgodny ze zwrotem prędkości w ruchu opóźnionym i przeciwny w ruchu przyspieszonym", "zgodny ze zwrotem prędkości w ruchu przyspieszonym i przeciwny w ruchu opóźnionym"], a: 2 },
+        { q: "Sygnał echosondy powrócił po odbiciu od dna po czasie 0,2 s od wysłania. Jeżeli prędkość dźwięku w wodzie wynosi 1400 m/s, to morze w tym miejscu ma głębokość:", options: ["280 m", "1400 m", "140 m", "2800 m"], a: 2 },
+        { q: "Jeżeli pasażerowie w autobusie zostali gwałtownie rzuceni do przodu, a potem w lewo, to pojazd:", options: ["przyspieszył i skręcił w prawo", "przyspieszył i skręcił w lewo", "zahamował i skręcił w lewo", "zahamował i skręcił w prawo"], a: 3 },
+        { q: "Działając na jeden z tłoków prasy hydraulicznej siłą 20 N, powodujemy, że na drugi tłok działa siła 100 razy większa. Jeżeli mniejszy tłok ma powierzchnię 10 cm², to powierzchnia drugiego wynosi:", options: ["0,1 m²", "1 m²", "10 m²", "20 m²"], a: 0 },
+        { q: "Jedna kilowatogodzina (1 kWh) to:", options: ["1000 J", "3 600 J", "10 000 J", "3,6 MJ"], a: 3 },
+        { q: "Naczynie w kształcie walca o średnicy podstawy 10 cm jest napełnione wodą. Po przelaniu wody do podobnego naczynia o dwa razy większej średnicy podstawy:", options: ["ciśnienie wzrośnie 4 razy, a parcie na dno nie zmieni się", "ciśnienie nie zmieni się, a parcie na dno wzrośnie 4 razy", "ciśnienie i parcie na dno wzrosną 4 razy", "ciśnienie zmaleje 4 razy, a parcie na dno nie zmieni się"], a: 3 },
+        { q: "Pod jakim kątem do poziomu należy skierować wylot węża, aby wylatująca z niego woda doleciała jak najdalej?", options: ["30°", "45°", "60°", "0°"], a: 1 },
+        { q: "Gaz w zbiorniku ma temperaturę 300 K. Jeżeli zwiększymy dwa razy objętość, powodując jednocześnie trzykrotne zmniejszenie ciśnienia, to gaz będzie miał temperaturę:", options: ["200 K", "300 K", "450 K", "600 K"], a: 0 },
+        { q: "Długość i szerokość sali wynoszą odpowiednio 15 m i 10 m. (Wariant 2) Powierzchnia sali wynosi:", options: ["1 500 000 cm²", "15 000 cm²", "1 500 cm²", "150 cm²"], a: 0 },
+        { q: "Przyspieszenie swobodnie spadającego kamienia (Wariant 2):", options: ["zależy od jego masy", "jest stałe i różne od zera", "rośnie", "maleje"], a: 1 },
+        { q: "Siła 100 N nada ciału o masie 50 kg przyspieszenie (Wariant 2):", options: ["2 m/s²", "20 cm/s²", "200 cm/s²", "20 m/s²"], a: 0 },
+        { q: "W swobodnie spadającej windzie masa ciała (Wariant 2):", options: ["jest równa zeru", "jest taka sama jak normalnie", "jest większa niż normalnie", "zależy od prędkości windy"], a: 1 },
+        { q: "W ruchu jednostajnym po okręgu (Wariant 2):", options: ["wypadkowa siła działa wzdłuż promienia okręgu", "działają dwie siły, jedna styczna do okręgu, druga wzdłuż promienia", "wypadkowa siła działa stycznie do okręgu", "nie działają żadne siły"], a: 0 },
+        { q: "Jeżeli zwiększamy stopniowo siłę, z jaką ciągniemy ciężką paczkę, to do momentu jej ruszenia siła tarcia (Wariant 2):", options: ["nie zmienia się", "początkowo jest stała, potem maleje", "maleje", "rośnie"], a: 3 },
+        { q: "Jeżeli samochód zjeżdża ze stałą prędkością z przełęczy, to jego energia (Wariant 2):", options: ["kinetyczna maleje, a potencjalna rośnie", "kinetyczna rośnie, a potencjalna maleje", "kinetyczna nie zmienia się, a potencjalna maleje", "kinetyczna nie zmienia się, a potencjalna rośnie"], a: 2 },
+        { q: "W przemianie izotermicznej (Wariant 2):", options: ["objętość jest wprost proporcjonalna do ciśnienia", "objętość jest odwrotnie proporcjonalna do ciśnienia", "ciśnienie jest stałe", "objętość jest stała"], a: 1 },
+        { q: "Motocyklista przejechał 20 km w czasie 3 h, a następnie 30 km w czasie 2 h. Średnia prędkość:", options: ["10 km/h", "8 km/h", "16 km/h", "4 km/h"], a: 0 },
+        { q: "Ruch ciała spadającego z pewnej wysokości pod wpływem przyspieszenia ziemskiego jest ruchem:", options: ["jednostajnie przyspieszonym", "jednostajnie opóźnionym", "jednostajnym", "niejednostajnie przyspieszonym"], a: 0 },
+        { q: "Przemianą izotermiczną nazywamy:", options: ["przemianę, w której pV = const", "przemianę, w której p/T = const", "przemianę, w której V/T = const", "przemianę, w której p = const"], a: 0 },
+        { q: "Układ inercjalny to:", options: ["układ, w którym obowiązuje I zasada Newtona", "układ, w którym nie działają żadne siły", "układ poruszający się z przyspieszeniem", "układ obracający się wokół własnej osi"], a: 0 },
+        { q: "Przyspieszenie w ruchu jednostajnym po okręgu:", options: ["jest prostopadłe do toru ruchu", "jest równoległe do toru ruchu", "jest równe zeru", "jest styczne do toru ruchu"], a: 0 },
+        { q: "Naczynie w kształcie walca o średnicy 10 cm jest napełnione wodą. Po przelaniu do naczynia o DWA RAZY MNIEJSZEJ średnicy:", options: ["ciśnienie wzrośnie 4 razy", "ciśnienie zmaleje 4 razy", "ciśnienie wzrośnie 2 razy", "ciśnienie i parcie wzrosną 4 razy"], a: 0 },
+        { q: "Jednostka pracy (dżul) wyraża się wzorem:", options: ["kg·m²/s²", "kg·m/s²", "kg·m²/s", "N·s"], a: 0 },
+        { q: "Na podstawie II zasady dynamiki Newtona można stwierdzić, że:", options: ["przyspieszenie jest wprost proporcjonalne do działającej siły", "przyspieszenie jest odwrotnie proporcjonalne do siły", "siła jest odwrotnie proporcjonalna do masy", "przyspieszenie nie zależy od masy"], a: 0 },
+        { q: "Jeśli masy m1 i m2 w odległości r działają siłą F, to oddziaływanie mas 2m1 i 18m2 w odległości 2r wynosi:", options: ["9F", "18F", "36F", "4.5F"], a: 0 },
+        { q: "Jeżeli pęd ciała wzrośnie 3 razy, to jego energia kinetyczna:", options: ["wzrośnie 9 razy", "wzrośnie 3 razy", "zmaleje 3 razy", "zmaleje 9 razy"], a: 0 },
+        { q: "Siła tarcia działająca na ciało w spoczynku na równi pochyłej zależy od:", options: ["masy ciała, współczynnika tarcia i kąta nachylenia równi", "tylko od masy ciała i kąta nachylenia", "tylko od współczynnika tarcia", "jest zawsze stała i równa zeru"], a: 0 },
+        { q: "Sygnał echosondy powrócił po 0,1 s (prędkość 1400 m/s). Głębokość:", options: ["70 m", "140 m", "35 m", "280 m"], a: 0 },
+        { q: "Na planecie gdzie g jest 4 razy mniejsze, środek ciężkości skoczka wzniesie się na wysokość:", options: ["4 razy większą", "4 razy mniejszą", "2 razy większą", "taką samą"], a: 0 }
+    ];
+
+    const flashcardsData = [
+        { q: "Zasada zachowania energii", a: "W izolowanym układzie fizycznym całkowita energia pozostaje stała. Energia nie powstaje z niczego ani nie ginie, jedynie zmienia swoją formę (np. kinetyczna w potencjalną)." },
+        { q: "Co to jest ciężar ciała i jaka jest jego jednostka?", a: "To siła, z jaką ciało naciska na podłoże lub rozciąga zawieszenie w wyniku grawitacji. Jednostką w SI jest niuton (N)." },
+        { q: "Co to jest punkt potrójny wody i jaka odpowiada mu temperatura?", a: "To stan termodynamiczny, w którym woda występuje jednocześnie w 3 fazach (lód, ciecz, para) w równowadze. Temp: 273,16 K." },
+        { q: "II prawo Keplera", a: "Promień wodzący planety zakreśla w równych odstępach czasu równe pola (planeta porusza się najszybciej będąc blisko Słońca)." },
+        { q: "Przyciskasz do ściany skrzynkę. Jaki jest kierunek sił (tarcie i normalna)? Co zmienia silniejszy nacisk?", a: "Tarcie statyczne działa pionowo W GÓRĘ, siła normalna działa poziomo (od ściany). Zwiększenie docisku zwiększa siłę normalną, ale siła tarcia NIE ZMIENIA SIĘ (jest równa ciężarowi)." },
+        { q: "Na czym polega konwekcja?", a: "Zachodzi w cieczach i gazach. Przemieszczanie się mas o różnej temperaturze: cieplejsze (lżejsze) cząstki unoszą się, a chłodniejsze (cięższe) opadają w dół." },
+        { q: "Prawo Pascala", a: "Ciśnienie wywierane z zewnątrz na ciecz w zamkniętym układzie rozchodzi się w niej równomiernie we wszystkich kierunkach." },
+        { q: "Co nazywamy ciepłem właściwym i jaka jest jego jednostka?", a: "Ilość ciepła potrzebna do podniesienia temp. 1 kg substancji o 1 kelwin (lub 1°C). Jednostka to J / (kg·K)." },
+        { q: "Co to jest energia mechaniczna?", a: "To suma energii kinetycznej i potencjalnej układu lub ciała." },
+        { q: "Ciężar rzeczywisty a ciężar pozorny", a: "Rzeczywisty wynika z samej grawitacji. Pozorny uwzględnia dodatkowe siły bezwładności (np. winda przyspieszająca w górę/dół). W spoczynku są sobie równe." },
+        { q: "Prawo powszechnego ciążenia", a: "Dwa ciała przyciągają się siłą, która jest wprost proporcjonalna do iloczynu ich mas, a odwrotnie proporcjonalna do kwadratu odległości między ich środkami." },
+        { q: "Na czym polega przewodnictwo cieplne?", a: "Przekazywanie energii z cząsteczek o wyższej do niższej temp. wskutek ich zderzeń (zachodzi w ciałach stałych, cieczach, gazach)." },
+        { q: "Ciśnienie hydrostatyczne", a: "Ciśnienie wywierane przez nieruchomą ciecz. Wynika z ciężaru słupa cieczy i zależy od głębokości oraz gęstości płynu." },
+        { q: "Pojemność cieplna", a: "Miara zdolności CAŁEGO Ciała do magazynowania ciepła. Ile energii potrzeba na ogrzanie całego obiektu o 1°C." },
+        { q: "Ogrzewamy tym samym ciepłem Q: 1g substancji A (wzrost o 3°C) i 1g B (wzrost o 4°C). Która ma większe ciepło właściwe?", a: "Substancja A ma większe ciepło właściwe. Jej temperatura wzrosła mniej, co oznacza, że 'trudniej' ją ogrzać i potrafi zmagazynować więcej energii na każdy stopień." },
+        { q: "Różnica między przyspieszeniem spadku 'g' a przyspieszeniem grawitacyjnym?", a: "Różnica wynika z oporu powietrza. Siła oporu przeciwdziała ruchowi i zmniejsza rzeczywiste przyspieszenie spadku w stosunku do teoretycznego." },
+        { q: "Satelita 1 krąży po mniejszej orbicie, a Satelita 2 po większej. Który ma większą prędkość?", a: "Satelita 1 ma większą prędkość. Prędkość na orbicie jest odwrotnie proporcjonalna do pierwiastka z jej promienia (r1 < r2)." },
+        { q: "Blok o masie 3kg wypiera płyn o masie 2kg. Utonie czy wypłynie?", a: "Utonie. Siła grawitacji bloku (3g) jest większa od siły wyporu (2g)." },
+        { q: "Sposoby przekazywania ciepła (wymień trzy)", a: "1. Konwekcja (ruchy mas w płynach), 2. Promieniowanie cieplne (fale elektromagnetyczne), 3. Przewodnictwo cieplne (zderzenia cząstek)." },
+        { q: "Na czym polega przydatność prasy hydraulicznej?", a: "Wykorzystuje Prawo Pascala, by małą siłą działającą na mały tłok wytworzyć ogromną siłę na dużym tłoku." },
+        { q: "Co nazywamy ciepłem i jaka jest jego jednostka?", a: "To energia przekazywana między ciałami, które mają różną temperaturę (nie są w równowadze termicznej). Jednostka w SI: dżul (J)." },
+        { q: "W jaki sposób zmienia się energia mechaniczna rzuconego ciała?", a: "Pozostaje stała. Zmienia się jedynie jej forma (kinetyczna w potencjalną podczas wznoszenia)." }
+    ];
+
+    // --- ZMIENNE STANOWE ---
+    let qIndex = 0;
+    let qScore = 0;
+    let fcIndex = 0;
+
+    // --- LOGIKA MENU ---
+    function goToMenu() {
+        document.getElementById('quiz-section').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('flashcards-section').style.display = 'none';
+        document.getElementById('main-menu').style.display = 'block';
+    }
+
+    // --- LOGIKA QUIZU ---
+    function startQuiz() {
+        document.getElementById('main-menu').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-section').style.display = 'block';
+        qIndex = 0;
+        qScore = 0;
+        loadQuizQuestion();
+    }
+
+    function loadQuizQuestion() {
+        const nextBtn = document.getElementById('q-next-btn');
+        nextBtn.style.display = 'none';
+        
+        const qData = quizQuestions[qIndex];
+        document.getElementById('q-progress').innerText = `Pytanie ${qIndex + 1} z ${quizQuestions.length}`;
+        document.getElementById('q-text').innerText = `${qIndex + 1}. ${qData.q}`;
+        
+        const optsContainer = document.getElementById('q-options');
+        optsContainer.innerHTML = '';
+        
+        qData.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => selectQuizAnswer(idx, btn);
+            optsContainer.appendChild(btn);
+        });
+    }
+
+    function selectQuizAnswer(selIdx, btn) {
+        const correctIdx = quizQuestions[qIndex].a;
+        const allBtns = document.getElementById('q-options').querySelectorAll('button');
+        allBtns.forEach(b => b.disabled = true);
+
+        if (selIdx === correctIdx) {
+            btn.classList.add('correct');
+            qScore++;
+        } else {
+            btn.classList.add('wrong');
+            allBtns[correctIdx].classList.add('correct');
+        }
+        document.getElementById('q-next-btn').style.display = 'inline-block';
+    }
+
+    function nextQuestion() {
+        qIndex++;
+        if (qIndex < quizQuestions.length) loadQuizQuestion();
+        else showQuizResults();
+    }
+
+    function showQuizResults() {
+        document.getElementById('quiz-section').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        document.getElementById('score-text').innerText = `Twój wynik: ${qScore} / ${quizQuestions.length}`;
+        
+        const fb = document.getElementById('feedback-text');
+        if (qScore === quizQuestions.length) fb.innerText = "Bezbłędnie! Jesteś mistrzem fizyki!";
+        else if (qScore >= 35) fb.innerText = "Super wynik! Egzamin zdany z palcem w nosie.";
+        else fb.innerText = "Jeszcze trochę powtórek i będzie idealnie!";
+    }
+
+    // --- LOGIKA FISZEK ---
+    function startFlashcards() {
+        document.getElementById('main-menu').style.display = 'none';
+        document.getElementById('flashcards-section').style.display = 'block';
+        fcIndex = 0;
+        loadFlashcard();
+    }
+
+    function loadFlashcard() {
+        const fcData = flashcardsData[fcIndex];
+        document.getElementById('fc-progress').innerText = `Fiszka ${fcIndex + 1} z ${flashcardsData.length}`;
+        document.getElementById('fc-question').innerText = fcData.q;
+        
+        const ansDiv = document.getElementById('fc-answer');
+        ansDiv.innerText = fcData.a;
+        ansDiv.style.display = 'none';
+        
+        document.getElementById('show-ans-btn').style.display = 'inline-block';
+    }
+
+    function showAnswer() {
+        document.getElementById('fc-answer').style.display = 'block';
+        document.getElementById('show-ans-btn').style.display = 'none';
+    }
+
+    function prevCard() {
+        if (fcIndex > 0) {
+            fcIndex--;
+            loadFlashcard();
+        }
+    }
+
+    function nextCard() {
+        if (fcIndex < flashcardsData.length - 1) {
+            fcIndex++;
+            loadFlashcard();
+        } else {
+            alert("To już ostatnia fiszka! Świetna robota!");
+        }
+    }
+</script>
+
+</body>
+</html>
